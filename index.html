@@ -150,6 +150,27 @@ html{overscroll-behavior-y:contain}
 .dueg{font-weight:700;font-size:13px;margin:12px 0 2px}
 .due-item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
 .due-item input{width:18px;height:18px;margin-top:2px;accent-color:var(--acc);flex:none}
+.trade{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.pair{font-weight:700;font-size:16px}
+.dec{border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700;background:var(--line);color:var(--ink)}
+.dec.buy{background:var(--acc-t);color:var(--acc)}
+.dec.sell{background:var(--bad-t);color:var(--bad)}
+.tbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line);margin:10px 0 6px}
+.tbar i{display:block;height:100%}
+.tbar .up{background:var(--acc)}.tbar .dn{background:var(--bad)}
+.tv{font-size:13px}
+.fx{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;font-size:13px}
+.fx>div{min-width:0}
+.fx>div:first-child{border-right:1px solid var(--line);padding-right:10px}
+.fx h4{margin:0 0 4px;font-size:12.5px}
+.fx h4.up{color:var(--acc)}.fx h4.dn{color:var(--bad)}
+.fact{display:flex;gap:6px;align-items:flex-start;margin:3px 0;overflow-wrap:anywhere}
+.fact .w{flex:none;min-width:18px;height:18px;line-height:18px;border-radius:9px;font-size:11px;font-weight:700;text-align:center;background:var(--line)}
+.xh{font-weight:700;font-size:13px;margin:4px 0 6px}
+.xh.up{color:var(--acc)}.xh.dn{color:var(--bad)}
+.fr{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.fr .ft{flex:1;min-width:0}
+.fr select.fw{flex:none;width:60px;min-width:0}
 .badge.hot{background:var(--warn-t);color:var(--warn);font-weight:500}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .dlg{background:var(--card);color:var(--ink);border-radius:12px;padding:18px;max-width:420px;width:100%;display:grid;gap:12px}
@@ -210,6 +231,7 @@ html{overscroll-behavior-y:contain}
     <button class="tab" role="tab" data-view="tasks" aria-selected="true">Công việc</button>
     <button class="tab" role="tab" data-view="logs" aria-selected="false">Nhật ký</button>
     <button class="tab" role="tab" data-view="goals" aria-selected="false">Mục tiêu</button>
+    <button class="tab" role="tab" data-view="trades" aria-selected="false">Giao dịch</button>
   </div>
 
   <div class="period" id="period">
@@ -259,6 +281,21 @@ html{overscroll-behavior-y:contain}
       <input id="q" type="search" placeholder="Tìm việc..." aria-label="Tìm việc">
     </div>
     <div id="list"></div>
+  </section>
+
+  <div class="period" id="tfilter" hidden>
+    <button class="chip" data-tf="all" aria-pressed="true">Tất cả</button>
+    <button class="chip" data-tf="watch" aria-pressed="false">Đang cân nhắc</button>
+    <button class="chip" data-tf="open" aria-pressed="false">Đã vào lệnh</button>
+    <button class="chip" data-tf="closed" aria-pressed="false">Đã đóng</button>
+  </div>
+
+  <section id="v-trades" hidden>
+    <div class="row" style="align-items:center;margin-bottom:4px">
+      <div class="file" style="flex:3">Ghi ý tưởng Buy/Sell, liệt kê dữ kiện ủng hộ Tăng và Giảm kèm trọng số. Công cụ chỉ cộng điểm theo đánh giá của bạn, không phải lời khuyên đầu tư.</div>
+      <button class="btn" id="trAdd" style="flex:none;min-width:0">+ Ý tưởng mới</button>
+    </div>
+    <div id="tradeList"></div>
   </section>
 
   <section id="v-goals" hidden>
@@ -333,12 +370,12 @@ html{overscroll-behavior-y:contain}
     }
   }
   var KEY="nhatky-cv-v1",MAXIMG=150000,MAXTOTAL=700000;
-  var S={tasks:[],logs:[],goals:[],gf:"all",lq:"",f:"all",q:"",edit:null,mode:"all",off:0,timgs:[],limgs:[]};
+  var S={tasks:[],logs:[],goals:[],trades:[],gf:"all",tf:"all",lq:"",f:"all",q:"",edit:null,mode:"all",off:0,timgs:[],limgs:[]};
   var LABEL={todo:"Chưa làm",plan:"Ưu tiên làm",done:"Đã hoàn thành"};
   var $=function(id){return document.getElementById(id)};
 
-  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){S.tasks=d.tasks||[];S.logs=d.logs||[];S.goals=d.goals||[]}}catch(e){}}
-  function save(){if(cloud){push();return true}try{localStorage.setItem(KEY,JSON.stringify({tasks:S.tasks,logs:S.logs,goals:S.goals}));return true}catch(e){
+  function load(){try{var d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){S.tasks=d.tasks||[];S.logs=d.logs||[];S.goals=d.goals||[];S.trades=d.trades||[]}}catch(e){}}
+  function save(){if(cloud){push();return true}try{localStorage.setItem(KEY,JSON.stringify({tasks:S.tasks,logs:S.logs,goals:S.goals,trades:S.trades}));return true}catch(e){
     dialog('<p class="msg">Không lưu được: bộ nhớ trình duyệt đã đầy. Hãy xóa bớt ảnh hoặc sao lưu rồi xóa việc cũ.</p>',[["Đóng"]]);return false}}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function iso(d){var z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)}
@@ -512,7 +549,7 @@ html{overscroll-behavior-y:contain}
       if(el.scrollHeight<=el.clientHeight+2){el.style.maxHeight="";el.style.overflow="";return}
       var b=document.createElement("button");b.type="button";b.className="link more";
       el.parentNode.insertBefore(b,el.nextSibling);
-      var card=el.closest(".task,.log,.goal"),ed=card&&card.querySelector('[data-act="edit"],[data-act="editlog"]'),tg=null;
+      var card=el.closest(".task,.log,.goal,.trade"),ed=card&&card.querySelector('[data-act="edit"],[data-act="editlog"]'),tg=null;
       if(ed){tg=document.createElement("button");tg.type="button";tg.className="link tg";tg.textContent="Thu gọn";tg.hidden=true;ed.parentNode.insertBefore(tg,ed)}
       function apply(open){
         el.style.maxHeight=open?"":mh;el.style.overflow=open?"":"hidden";el.classList.toggle("fade",!open);
@@ -743,7 +780,7 @@ html{overscroll-behavior-y:contain}
 
   /* Đồng bộ qua Firebase (đăng nhập bằng email, dữ liệu riêng từng tài khoản) */
   var CFG=window.FIREBASE_CONFIG||{apiKey:"DÁN_apiKey"};
-  var cloud=false,F=null,AUTH=null,DBH=null,uidv=null,timer=null,dirty=false,unsubs=[],sent={tasks:{},logs:{},goals:{}},first={tasks:true,logs:true,goals:true};
+  var cloud=false,F=null,AUTH=null,DBH=null,uidv=null,timer=null,dirty=false,unsubs=[],sent={tasks:{},logs:{},goals:{},trades:{}},first={tasks:true,logs:true,goals:true,trades:true};
   var app=$("app");
   function configured(){return CFG.apiKey&&CFG.apiKey.indexOf("DÁN")!==0}
   function setSync(t){
@@ -754,7 +791,7 @@ html{overscroll-behavior-y:contain}
   function push(){
     if(!cloud||!uidv)return;clearTimeout(timer);dirty=true;
     timer=setTimeout(function(){
-      ["tasks","logs","goals"].forEach(function(k){
+      ["tasks","logs","goals","trades"].forEach(function(k){
         var cur={};S[k].forEach(function(o){cur[o.id]=JSON.stringify(o)});
         Object.keys(cur).forEach(function(id){
           if(sent[k][id]===cur[id])return;
@@ -810,14 +847,14 @@ html{overscroll-behavior-y:contain}
   function onUser(u){
     unsubs.forEach(function(f){f()});unsubs=[];
     if(!u){
-      uidv=null;S.tasks=[];S.logs=[];S.goals=[];sent={tasks:{},logs:{},goals:{}};first={tasks:true,logs:true,goals:true};
+      uidv=null;S.tasks=[];S.logs=[];S.goals=[];S.trades=[];sent={tasks:{},logs:{},goals:{},trades:{}};first={tasks:true,logs:true,goals:true,trades:true};
       try{localStorage.removeItem(KEY)}catch(e){}
       Object.keys(DT).forEach(function(k){clearTimeout(DT[k])});DT={};sentD={};firstD=true;DR={};try{localStorage.removeItem(DK)}catch(e){}
       ["tTitle","tNote","lTitle","lText"].forEach(function(i){$(i).value=""});
       app.hidden=true;$("acct").hidden=true;$("backup").hidden=false;ACCT="";$("auth").hidden=false;renderAll();return;
     }
     uidv=u.uid;$("auth").hidden=true;app.hidden=false;ACCT=u.email||"";setAvatar((ACCT[0]||"?").toUpperCase());$("acct").hidden=false;$("backup").hidden=true;setSync("Đang đồng bộ...");
-    ["tasks","logs","goals"].forEach(function(k){
+    ["tasks","logs","goals","trades"].forEach(function(k){
       unsubs.push(F.onSnapshot(F.collection(DBH,"users",uidv,k),snapFor(k),fail));
     });
     firstD=true;
@@ -1014,7 +1051,7 @@ html{overscroll-behavior-y:contain}
     $("logList").innerHTML=arr.length?lh:'<div class="empty">'+(S.lq.trim()?'Không tìm thấy nhật ký phù hợp.':'Không có nhật ký nào trong khoảng này.')+'</div>';
   }
 
-  function renderAll(){renderRemind();renderPeriod();renderStats();renderTasks();renderLogs();renderGoals();refreshGoalSelect()}
+  function renderAll(){renderRemind();renderPeriod();renderStats();renderTasks();renderLogs();renderGoals();renderTrades();refreshGoalSelect()}
 
   function resetForm(){
     dropDraft("newtask");
@@ -1033,6 +1070,106 @@ html{overscroll-behavior-y:contain}
   $("lThumbs").onclick=function(e){
     if(e.target.dataset.rm!==undefined){S.limgs.splice(+e.target.dataset.rm,1);$("lThumbs").innerHTML=thumbs(S.limgs,true)}
     else if(e.target.dataset.z)zoom(e.target.src);
+  };
+
+  /* ---------- Giao dịch: ý tưởng Buy/Sell với bảng Tăng - Giảm ---------- */
+  var TST={watch:"Đang cân nhắc",open:"Đã vào lệnh",closed:"Đã đóng"},TDEC={"":"Chưa quyết định",buy:"Buy",sell:"Sell"};
+  function tally(tr){
+    var sum=function(a){return (a||[]).reduce(function(n,x){return n+(+x.w||0)},0)},u=sum(tr.bulls),d=sum(tr.bears),tot=u+d,lead="none";
+    if(tot)lead=Math.abs(u-d)/tot<0.15?"even":(u>d?"up":"down");
+    var pu=tot?Math.round(u*100/tot):0;
+    return {u:u,d:d,tot:tot,pu:pu,pd:tot?100-pu:0,lead:lead};
+  }
+  function verdict(t){return t.lead==="up"?"Trọng số nghiêng về TĂNG (Buy)":t.lead==="down"?"Trọng số nghiêng về GIẢM (Sell)":t.lead==="even"?"Hai phía gần cân bằng, chưa đủ cơ sở":"Chưa có dữ kiện nào"}
+  function tbar(t){return '<div class="tbar" aria-hidden="true"><i class="up" style="width:'+t.pu+'%"></i><i class="dn" style="width:'+t.pd+'%"></i></div>'}
+  function tline(t){return '<b style="color:var(--acc)">Tăng '+t.u+'</b> <span style="color:var(--mute)">vs</span> <b style="color:var(--bad)">Giảm '+t.d+'</b> · '+verdict(t)}
+  function factList(a){
+    return (a||[]).length?a.map(function(x){return '<div class="fact"><span class="w">'+(+x.w||0)+'</span><span>'+esc(x.t)+'</span></div>'}).join(""):'<div class="fact" style="color:var(--mute)">Chưa có</div>';
+  }
+  function tradeCard(tr){
+    var t=tally(tr),dec=tr.dec||"",warn="";
+    if((dec==="buy"&&t.lead==="down")||(dec==="sell"&&t.lead==="up"))warn='<div class="rev">Quyết định '+TDEC[dec]+' đang ngược với trọng số bạn đã chấm. Hãy xem lại trước khi vào lệnh.</div>';
+    return '<div class="trade" data-id="'+esc(tr.id)+'">'+
+      '<div class="top"><div><span class="pair">'+esc(tr.pair||"Chưa đặt tên")+'</span>'+(tr.tf?' <span class="lmeta">· '+esc(tr.tf)+'</span>':'')+'</div><span><button class="link" data-act="edit">Sửa</button><button class="link" data-act="del">Xóa</button></span></div>'+
+      '<div class="meta" style="margin-top:6px"><span class="dec '+(dec||"wait")+'">'+esc(TDEC[dec])+'</span>'+
+      '<select class="tst" aria-label="Trạng thái">'+Object.keys(TST).map(function(k){return '<option value="'+k+'"'+(k===tr.status?" selected":"")+'>'+TST[k]+'</option>'}).join("")+'</select></div>'+
+      tbar(t)+'<div class="tv">'+tline(t)+'</div>'+
+      '<div class="fx" data-clamp="x:'+esc(tr.id)+'" data-lines="7"><div><h4 class="up">▲ Tăng</h4>'+factList(tr.bulls)+'</div><div><h4 class="dn">▼ Giảm</h4>'+factList(tr.bears)+'</div></div>'+
+      (tr.note?'<div class="n" style="margin-top:10px" data-clamp="xn:'+esc(tr.id)+'" data-lines="3">'+esc(tr.note)+'</div>':'')+
+      warn+stamp(tr)+'</div>';
+  }
+  function renderTrades(){
+    var ord={open:0,watch:1,closed:2},arr=S.trades.filter(function(t){return S.tf==="all"||t.status===S.tf}).sort(function(a,b){
+      return (ord[a.status]-ord[b.status])||((b.created||0)-(a.created||0));
+    });
+    $("tradeList").innerHTML=arr.length?arr.map(tradeCard).join(""):'<div class="empty" style="margin-top:10px">'+(S.trades.length?'Không có ý tưởng nào trong bộ lọc này.':'Chưa có ý tưởng giao dịch nào. Bấm “+ Ý tưởng mới” để bắt đầu.')+'</div>';
+  }
+  function openTrade(tr){
+    var isNew=!tr,id=tr&&tr.id;
+    tr=tr||{pair:"",tf:"",dec:"",status:"watch",bulls:[],bears:[],note:""};
+    var o=document.createElement("div");o.className="ov";
+    o.innerHTML='<div class="dlg" role="dialog" aria-modal="true" aria-label="Ý tưởng giao dịch" style="max-width:560px;max-height:92vh;overflow:auto">'+
+      '<b style="font-size:18px">'+(isNew?"Ý tưởng giao dịch mới":"Sửa ý tưởng giao dịch")+'</b>'+
+      '<input id="xPair" maxlength="30" placeholder="Cặp / coin (ví dụ BTC/USDT)" aria-label="Cặp giao dịch">'+
+      '<div class="row"><select id="xTf" aria-label="Khung thời gian"><option value="">Khung thời gian</option>'+["5m","15m","1h","4h","1D","1W"].map(function(k){return '<option>'+k+'</option>'}).join("")+'</select>'+
+      '<select id="xSt" aria-label="Trạng thái">'+Object.keys(TST).map(function(k){return '<option value="'+k+'">'+TST[k]+'</option>'}).join("")+'</select></div>'+
+      '<div><div id="xBar"></div><div id="xV" class="tv"></div></div>'+
+      '<div class="file">Chấm trọng số từ 1 (yếu) đến 5 (rất mạnh) cho từng dữ kiện.</div>'+
+      '<div><div class="xh up">▲ Dữ kiện ủng hộ TĂNG</div><div id="xBull"></div><button type="button" class="btn ghost" data-add="bull" style="padding:5px 12px;font-size:13px;min-width:0">+ Thêm dữ kiện tăng</button></div>'+
+      '<div><div class="xh dn">▼ Dữ kiện ủng hộ GIẢM</div><div id="xBear"></div><button type="button" class="btn ghost" data-add="bear" style="padding:5px 12px;font-size:13px;min-width:0">+ Thêm dữ kiện giảm</button></div>'+
+      '<label class="file">Quyết định của bạn<select id="xDec" style="margin-top:4px">'+Object.keys(TDEC).map(function(k){return '<option value="'+k+'">'+TDEC[k]+'</option>'}).join("")+'</select></label>'+
+      '<textarea id="xNote" style="min-height:80px" placeholder="Ghi chú / kế hoạch giao dịch (vùng vào lệnh, cắt lỗ, chốt lời…)" aria-label="Ghi chú"></textarea>'+
+      '<div class="acts"><button class="btn ghost" id="xCancel">Hủy</button><button class="btn" id="xSave">Lưu</button></div></div>';
+    document.body.appendChild(o);document.body.style.overflow="hidden";
+    var q=function(x){return o.querySelector("#"+x)};
+    q("xPair").value=tr.pair||"";q("xTf").value=tr.tf||"";q("xSt").value=tr.status||"watch";q("xDec").value=tr.dec||"";q("xNote").value=tr.note||"";
+    function readFacts(box){
+      return Array.prototype.map.call(box.querySelectorAll(".fr"),function(r){return {id:r.dataset.id,t:r.querySelector(".ft").value.trim(),w:+r.querySelector(".fw").value}}).filter(function(x){return x.t});
+    }
+    function live(){var t=tally({bulls:readFacts(q("xBull")),bears:readFacts(q("xBear"))});q("xBar").innerHTML=tbar(t);q("xV").innerHTML=tline(t)}
+    function addFact(side,f,focus){
+      var r=document.createElement("div");r.className="fr";r.dataset.id=f.id||uid();
+      r.innerHTML='<input class="ft" maxlength="200" placeholder="Dữ kiện…" aria-label="Dữ kiện"><select class="fw" aria-label="Trọng số">'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'">'+n+'</option>'}).join("")+'</select><button type="button" class="link" aria-label="Xóa dữ kiện">×</button>';
+      var inp=r.querySelector(".ft");inp.value=f.t||"";r.querySelector(".fw").value=String(f.w||3);
+      inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();addFact(side,{},true)}};
+      r.querySelector("button").onclick=function(){r.remove();live()};
+      q(side==="bull"?"xBull":"xBear").appendChild(r);if(focus)inp.focus();
+    }
+    (tr.bulls||[]).forEach(function(f){addFact("bull",f)});(tr.bears||[]).forEach(function(f){addFact("bear",f)});
+    if(isNew){addFact("bull",{});addFact("bear",{})}
+    live();
+    o.addEventListener("input",live);o.addEventListener("change",live);
+    o.addEventListener("click",function(e){var sd=e.target.dataset.add;if(sd){addFact(sd,{},true);live()}});
+    function close(){o.remove();document.body.style.overflow="";document.removeEventListener("keydown",onKey)}
+    function onKey(e){if(e.key==="Escape"&&o.parentNode&&o.parentNode.lastElementChild===o)close()}
+    document.addEventListener("keydown",onKey);
+    q("xCancel").onclick=close;
+    q("xSave").onclick=function(){
+      var pair=q("xPair").value.trim();if(!pair){q("xPair").focus();return}
+      var data={pair:pair,tf:q("xTf").value,status:q("xSt").value,dec:q("xDec").value,bulls:readFacts(q("xBull")),bears:readFacts(q("xBear")),note:q("xNote").value.trim()};
+      if(isNew)S.trades.push(Object.assign({id:uid(),created:Date.now()},data));
+      else{var cur=S.trades.find(function(x){return x.id===id});if(cur)Object.assign(cur,data,{updated:Date.now()})}
+      save();close();renderAll();
+    };
+    q("xPair").focus();
+  }
+  $("trAdd").onclick=function(){openTrade(null)};
+  $("tfilter").onclick=function(e){
+    var b=e.target.closest("button");if(!b)return;
+    S.tf=b.dataset.tf;
+    document.querySelectorAll("[data-tf]").forEach(function(x){x.setAttribute("aria-pressed",x===b)});
+    renderTrades();
+  };
+  $("tradeList").onclick=function(e){
+    var card=e.target.closest(".trade");if(!card)return;
+    var tr=S.trades.find(function(x){return x.id===card.dataset.id}),act=e.target.dataset.act;if(!tr)return;
+    if(act==="edit")openTrade(tr);
+    else if(act==="del")confirmDel('Bạn có chắc muốn xóa ý tưởng <b>'+esc(tr.pair||"này")+'</b>?',function(){S.trades=S.trades.filter(function(x){return x.id!==tr.id});save();renderAll()});
+  };
+  $("tradeList").onchange=function(e){
+    if(!e.target.classList.contains("tst"))return;
+    var tr=S.trades.find(function(x){return x.id===e.target.closest(".trade").dataset.id});
+    if(tr){tr.status=e.target.value;save();renderTrades()}
   };
 
   /* Cửa sổ thêm / sửa mục tiêu */
@@ -1302,7 +1439,9 @@ html{overscroll-behavior-y:contain}
       $("v-tasks").hidden=b.dataset.view!=="tasks";
       $("v-logs").hidden=b.dataset.view!=="logs";
       $("v-goals").hidden=b.dataset.view!=="goals";
-      $("period").hidden=b.dataset.view==="goals";
+      $("period").hidden=b.dataset.view==="goals"||b.dataset.view==="trades";
+      $("tfilter").hidden=b.dataset.view!=="trades";
+      $("v-trades").hidden=b.dataset.view!=="trades";
       $("gfilter").hidden=b.dataset.view!=="goals";
       setupClamp();
       if(b.dataset.view==="goals"){
@@ -1330,12 +1469,12 @@ html{overscroll-behavior-y:contain}
 
   /* Sao lưu / khôi phục bằng cách sao chép văn bản */
   $("backup").onclick=function(){
-    var withImgs=JSON.stringify({tasks:S.tasks,logs:S.logs,goals:S.goals});
+    var withImgs=JSON.stringify({tasks:S.tasks,logs:S.logs,goals:S.goals,trades:S.trades});
     var o=dialog('<b>Sao lưu &amp; khôi phục</b><div class="file">Sao chép đoạn văn bản dưới đây và lưu vào ghi chú/email của bạn. Để khôi phục, dán lại nội dung đã sao lưu vào ô này rồi bấm Khôi phục (sẽ thay thế dữ liệu hiện tại).</div><textarea id="bk"></textarea><div class="msg" id="bkm"></div>',
       [["Đóng"],["Sao chép","ghost"],["Khôi phục","danger"]],function(i,o){
         var ta=o.querySelector("#bk");
         if(i===1){ta.select();try{document.execCommand("copy");o.querySelector("#bkm").style.color="var(--acc)";o.querySelector("#bkm").textContent="Đã sao chép."}catch(e){}return true}
-        if(i===2){try{var d=JSON.parse(ta.value);if(!Array.isArray(d.tasks)||!Array.isArray(d.logs))throw 0;S.tasks=d.tasks;S.logs=d.logs;S.goals=Array.isArray(d.goals)?d.goals:[];save();renderAll();return false}catch(e){o.querySelector("#bkm").style.color="var(--bad)";o.querySelector("#bkm").textContent="Nội dung không hợp lệ.";return true}}
+        if(i===2){try{var d=JSON.parse(ta.value);if(!Array.isArray(d.tasks)||!Array.isArray(d.logs))throw 0;S.tasks=d.tasks;S.logs=d.logs;S.goals=Array.isArray(d.goals)?d.goals:[];S.trades=Array.isArray(d.trades)?d.trades:[];save();renderAll();return false}catch(e){o.querySelector("#bkm").style.color="var(--bad)";o.querySelector("#bkm").textContent="Nội dung không hợp lệ.";return true}}
       });
     o.querySelector("#bk").value=withImgs;
   };
@@ -1421,6 +1560,7 @@ html{overscroll-behavior-y:contain}
   renderTasks=function(){_rt.apply(this,arguments);setupClamp()};
   renderLogs=function(){_rl.apply(this,arguments);setupClamp()};
   renderGoals=function(){_rg.apply(this,arguments);setupClamp()};
+  var _rtr=renderTrades;renderTrades=function(){_rtr.apply(this,arguments);setupClamp()};
   $("stats").onclick=function(e){if(e.target.closest("[data-open=due]"))openDueList()};
   $("stats").onkeydown=function(e){if((e.key==="Enter"||e.key===" ")&&e.target.closest("[data-open=due]")){e.preventDefault();openDueList()}};
   $("remind").onclick=function(e){
